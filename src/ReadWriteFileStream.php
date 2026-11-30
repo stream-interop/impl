@@ -8,14 +8,30 @@ use StreamInterop\Interface\WritableStream;
 use Stringable;
 
 /**
- * A read+write+append file stream.
+ * A read+write file stream that affords seeking and stringability.
  */
-class ReadWriteFileStream extends ReadableFileStream implements ResourceStream, WritableStream
+class ReadWriteFileStream extends ReadableFileStream implements
+    ResourceStream,
+    WritableStream
 {
     /**
      * @var resource
      */
     public protected(set) mixed $resource;
+
+    /**
+     * @param resource $resource
+     */
+    public function __construct(mixed $resource)
+    {
+        if (isset($this->resource)) {
+            throw new StreamException(
+                "Cannot re-initialize a stream that exposes its resource.",
+            );
+        }
+
+        parent::__construct($resource);
+    }
 
     protected function setResource(mixed $resource) : void
     {
@@ -30,9 +46,35 @@ class ReadWriteFileStream extends ReadableFileStream implements ResourceStream, 
     {
         $this->assertIsOpen(__FUNCTION__);
 
-        return $this->intOrThrow(
-            fwrite($this->resource, (string) $data),
+        $data = (string) $data;
+
+        $written = $this->callOrThrow(
+            fn () => fwrite($this->resource, $data),
             __FUNCTION__,
         );
+
+        // after an append-mode write PHP still reports the old position, so
+        // seek to the end, where the write went, and keep the end-of-file state
+        if (
+            $written > 0
+            && str_starts_with(stream_get_meta_data($this->resource)['mode'], 'a')
+        ) {
+            $eof = feof($this->resource);
+
+            $this->silencedCall(
+                function () use ($eof) : bool {
+                    if (fseek($this->resource, 0, SEEK_END) !== 0) {
+                        return false;
+                    }
+
+                    $end = ftell($this->resource);
+
+                    return $end !== false
+                        && $this->restorePointer($this->resource, $end, $eof);
+                },
+            );
+        }
+
+        return $written;
     }
 }

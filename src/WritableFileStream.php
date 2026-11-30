@@ -7,9 +7,31 @@ use StreamInterop\Interface\ResourceStream;
 use StreamInterop\Interface\WritableStream;
 use Stringable;
 
-class WritableFileStream extends FileStream implements ResourceStream, WritableStream
+/**
+ * A write-only file stream; does not afford reading or seeking.
+ */
+class WritableFileStream extends FileStream implements
+    ResourceStream,
+    WritableStream
 {
+    /**
+     * @var resource
+     */
     public protected(set) mixed $resource;
+
+    /**
+     * @param resource $resource
+     */
+    public function __construct(mixed $resource)
+    {
+        if (isset($this->resource)) {
+            throw new StreamException(
+                "Cannot re-initialize a stream that exposes its resource.",
+            );
+        }
+
+        parent::__construct($resource);
+    }
 
     protected function setResource(mixed $resource) : void
     {
@@ -24,8 +46,10 @@ class WritableFileStream extends FileStream implements ResourceStream, WritableS
     {
         $this->assertIsOpen(__FUNCTION__);
 
-        return $this->intOrThrow(
-            fwrite($this->resource, (string) $data),
+        $data = (string) $data;
+
+        return $this->callOrThrow(
+            fn () => fwrite($this->resource, $data),
             __FUNCTION__,
         );
     }

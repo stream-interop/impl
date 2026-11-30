@@ -3,38 +3,70 @@ declare(strict_types=1);
 
 namespace StreamInterop\Impl;
 
+use StreamInterop\Interface\ClosableStream;
 use StreamInterop\Interface\ReadonlyStream;
 
 /**
- * A fully readable (and seekable) file stream in readonly mode.
+ * A fully readable (and seekable) file stream in readonly mode; it opens its
+ * own copy of the original resource, and so affords closing it.
  */
-class ReadonlyFileStream extends ReadableFileStream implements ReadonlyStream
+class ReadonlyFileStream extends ReadableFileStream implements
+    ClosableStream,
+    ReadonlyStream
 {
     /**
-     * @param string|resource $resource
+     * @param string|resource $resource A file name or URI, or an open
+     * resource to copy from; it opens 'php://input' directly.
      */
     public function __construct(mixed $resource)
     {
-        if ($resource === 'php://input') {
-            parent::__construct($this->openResource($resource, 'rb'));
+        if (isset($this->resource)) {
+            throw new StreamException("Cannot re-initialize a readonly stream.");
+        }
+
+        parent::__construct($this->openCopy($resource));
+    }
+
+    /**
+     * Gives the clone its own copy of the resource, so that reading or
+     * seeking one does not move the pointer of the other.
+     */
+    public function __clone()
+    {
+        if (! $this->isOpen()) {
             return;
         }
 
-        $copy = $this->openResource('php://memory', 'wb+');
+        $position = $this->tell();
+        $eof = feof($this->resource);
 
-        if (is_resource($resource)) {
-            stream_copy_to_stream($resource, $copy);
-            rewind($copy);
-            parent::__construct($copy);
-            return;
+        // the body has been read through, so a new handle can seek anywhere
+        $this->resource = ($this->metadata['uri'] ?? '') === 'php://input'
+            ? $this->openFile('php://input', 'rb')
+            : $this->copyStream($this->resource);
+
+        $this->restorePointer($this->resource, $position, $eof);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function close() : void
+    {
+        if ($this->isOpen()) {
+            $this->closeOrThrow();
         }
+    }
 
-        assert(is_string($resource));
-        $resource = $this->openResource($resource, 'rb');
-        stream_copy_to_stream($resource, $copy);
-        fclose($resource);
-        rewind($copy);
-        parent::__construct($copy);
+    /**
+     * Routes every open through openResource(), as in 1.0, so that
+     * extended classes can still override it.
+     *
+     * @return resource
+     */
+    protected function openFile(string $filename, string $mode) : mixed
+    {
+        return $this->openResource($filename, $mode);
     }
 
     /**
@@ -42,8 +74,6 @@ class ReadonlyFileStream extends ReadableFileStream implements ReadonlyStream
      */
     protected function openResource(string $filename, string $mode) : mixed
     {
-        $resource = fopen($filename, $mode);
-        assert(is_resource($resource));
-        return $resource;
+        return parent::openFile($filename, $mode);
     }
 }

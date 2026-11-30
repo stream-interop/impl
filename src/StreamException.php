@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace StreamInterop\Impl;
 
-use Exception;
+use RuntimeException;
 use StreamInterop\Interface\StreamThrowable;
 
-class StreamException extends Exception implements StreamThrowable
+class StreamException extends RuntimeException implements StreamThrowable
 {
 }
