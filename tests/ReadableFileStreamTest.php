@@ -398,7 +398,6 @@ class ReadableFileStreamTest extends TestCase
             'whence must be SEEK_SET, SEEK_CUR, or SEEK_END, got 99',
         );
 
-        /** @phpstan-ignore argument.type (intentionally invalid whence) */
         $stream->seek(0, 99);
     }
 

@@ -28,8 +28,10 @@ class ImmutableFileStreamTest extends TestCase
     {
         $stream = new ImmutableFileStream($this->fakeFile());
         $expect = 'The quick brown fox jumps over the lazy dog.';
-        $this->assertSame($expect, rtrim((string) $stream));
-        $this->assertSame($expect, rtrim((string) $stream));
+        $first = (string) $stream;
+        $second = (string) $stream;
+        $this->assertSame($expect, rtrim($first));
+        $this->assertSame($first, $second);
         $this->assertSame('quick', $stream->subString(4, 5));
         $this->assertSame('dog.', $stream->subString(-5, 4));
         $this->assertSame(filesize($this->fakeFile()), $stream->getSize());

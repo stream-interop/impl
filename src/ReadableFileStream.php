@@ -50,6 +50,7 @@ class ReadableFileStream extends ConsumableFileStream implements
 
     /**
      * @inheritdoc
+     * @param int $whence Any int at runtime; checked below.
      */
     public function seek(int $offset, int $whence = SEEK_SET) : void
     {

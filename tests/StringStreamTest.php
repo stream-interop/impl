@@ -581,7 +581,24 @@ final class StringStreamTest extends TestCase
 
         foreach ($ops as $i => $op) {
             $name = $op[0] ?? null;
-            assert(is_string($name));
+
+            assert(
+                in_array(
+                    $name,
+                    [
+                        'write',
+                        'read',
+                        'seek',
+                        'tell',
+                        'eof',
+                        'rewind',
+                        'getContents',
+                        'size',
+                    ],
+                    true,
+                ),
+            );
+
             $arg = $op[1] ?? null;
             assert(is_int($arg) || is_string($arg) || $arg === null);
             $whence = $op[2] ?? SEEK_SET;
@@ -596,7 +613,6 @@ final class StringStreamTest extends TestCase
                 'rewind' => rewind($memory),
                 'getContents' => stream_get_contents($memory),
                 'size' => fstat($memory)['size'] ?? null,
-                default => throw new \LogicException($name),
             };
 
             $actual = match ($name) {
@@ -608,7 +624,6 @@ final class StringStreamTest extends TestCase
                 'rewind' => $stream->rewind(),
                 'getContents' => $stream->getContents(),
                 'size' => $stream->getSize(),
-                default => throw new \LogicException($name),
             };
 
             // seek() and rewind() return void; fseek() and rewind() report success
