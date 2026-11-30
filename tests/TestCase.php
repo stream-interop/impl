@@ -115,6 +115,17 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Skips the test where a path does not exist, as /dev paths do not on
+     * Windows.
+     */
+    protected function requirePath(string $path) : void
+    {
+        if (! file_exists($path)) {
+            $this->markTestSkipped("This platform has no {$path}.");
+        }
+    }
+
+    /**
      * Opens a directory as a plain read-only resource, as fopen() allows on
      * most platforms; every read from it then fails.
      *

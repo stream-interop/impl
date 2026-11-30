@@ -227,6 +227,8 @@ class WritableFileTest extends TestCase
         string $mode,
     ) : void
     {
+        $this->requirePath('/dev/stdout');
+
         // on macOS fopen('w') on /dev/stdout truncates nothing, and on Linux
         // it truncates the file behind it; the stream must do the same
         $expected = $this->writeFromChild($target, $fd, $mode, 'fopen');
@@ -237,6 +239,8 @@ class WritableFileTest extends TestCase
 
     public function testDescriptorTargetsNamedIndirectlyWriteAsFopenInWriteModeDoes() : void
     {
+        $this->requirePath('/dev/stdout');
+
         // a symlink to /dev/stdout, and /dev/../dev/stdout, name the
         // descriptor as plainly as /dev/stdout does, where it is resolved to
         // /dev/fd/1, as on macOS
@@ -256,6 +260,8 @@ class WritableFileTest extends TestCase
 
     public function testDevNullIsWritable() : void
     {
+        $this->requirePath('/dev/null');
+
         // ftruncate() fails on a character device on Linux, and fopen('w')
         // truncates nothing there
         $stream = new WritableFile('/dev/null');

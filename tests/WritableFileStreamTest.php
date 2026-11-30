@@ -59,13 +59,18 @@ class WritableFileStreamTest extends TestCase
     public function testWriteToBrokenPipeUnderStrictErrorHandler() : void
     {
         // fwrite() reports this failure with a notice as well as false
-        $pair = stream_socket_pair(
+        $pair = @stream_socket_pair(
             STREAM_PF_UNIX,
             STREAM_SOCK_STREAM,
             STREAM_IPPROTO_IP,
         );
 
-        assert(is_array($pair));
+        if (! is_array($pair)) {
+            $this->markTestSkipped(
+                'This platform has no Unix-domain socket pairs.',
+            );
+        }
+
         [$peer, $resource] = $pair;
         fclose($peer);
         $stream = new WritableFileStream($resource);

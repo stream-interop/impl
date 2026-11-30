@@ -156,6 +156,7 @@ class ReadonlyFileStreamTest extends TestCase
 
     public function testFromDirectoryUnderStrictErrorHandler() : void
     {
+        $this->fopenDirectory();
         $this->assertCopyFailsCleanly(__DIR__);
     }
 
