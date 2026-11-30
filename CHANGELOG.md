@@ -1,6 +1,6 @@
 # Change Log
 
-## NEXT
+## 1.1.0
 
 Fixes from review and from blind implementations of the interface, plus two
 new classes.
